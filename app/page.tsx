@@ -48,12 +48,24 @@ precision highp float;
 uniform sampler2D u_fg;
 uniform sampler2D u_dye;
 uniform vec2 u_res;
+uniform vec2 u_img;
 void main() {
   vec2 uv = gl_FragCoord.xy / u_res;
   vec4 dye = texture2D(u_dye, uv);
   float alpha = clamp(dye.a, 0.0, 1.0);
   float fg_alpha = 1.0 - smoothstep(0.15, 0.75, alpha);
-  gl_FragColor = texture2D(u_fg, uv) * fg_alpha;
+
+  float canvasAspect = u_res.x / u_res.y;
+  float imgAspect = u_img.x / u_img.y;
+  vec2 scale;
+  if (canvasAspect > imgAspect) {
+    scale = vec2(1.0, imgAspect / canvasAspect);
+  } else {
+    scale = vec2(canvasAspect / imgAspect, 1.0);
+  }
+  vec2 coverUV = (uv - 0.5) * scale + 0.5;
+
+  gl_FragColor = texture2D(u_fg, coverUV) * fg_alpha;
 }
 `;
 
@@ -125,9 +137,12 @@ export default function Home() {
 
     // Load foreground texture
     const fgTex = gl.createTexture()!;
+    let imgW = 1, imgH = 1;
     const img = new Image();
     img.src = "/posterised_fg.png";
     img.onload = () => {
+      imgW = img.naturalWidth;
+      imgH = img.naturalHeight;
       gl.bindTexture(gl.TEXTURE_2D, fgTex);
       gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true);
       gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, img);
@@ -215,6 +230,7 @@ export default function Home() {
       setTex(displayProg, "u_fg", 0, fgTex);
       setTex(displayProg, "u_dye", 1, dye0.tex);
       gl.uniform2f(gl.getUniformLocation(displayProg, "u_res"), W, H);
+      gl.uniform2f(gl.getUniformLocation(displayProg, "u_img"), imgW, imgH);
       gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
     }
     render();
