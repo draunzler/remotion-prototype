@@ -14,7 +14,7 @@ export const RemotionRoot: React.FC = () => {
         width={1280}
         height={720}
       />
-      <Composition<VideoWithEffectsProps>
+      <Composition
         id="VideoWithEffects"
         component={VideoWithEffects}
         durationInFrames={150}
@@ -26,7 +26,7 @@ export const RemotionRoot: React.FC = () => {
           effects: {},
         }}
       />
-      <Composition<ImageWithEffectsProps>
+      <Composition
         id="ImageWithEffects"
         component={ImageWithEffects}
         durationInFrames={150}
